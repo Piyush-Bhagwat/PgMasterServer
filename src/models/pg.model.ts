@@ -4,6 +4,7 @@ import { ApiError } from "../utils/apiError.util.js";
 export interface PGDocument {
     _id: Types.ObjectId;
     name: string;
+    code: string;
     address: string;
     mapUrl: string;
     ownerId: Types.ObjectId;
@@ -21,6 +22,14 @@ const pgSchema = new Schema<PGDocument>(
             trim: true,
         },
 
+        code: {
+            type: String,
+            required: true,
+            unique: true,
+            index: true,
+            trim: true,
+        },
+
         address: {
             type: String,
             required: true,
@@ -35,7 +44,6 @@ const pgSchema = new Schema<PGDocument>(
         ownerId: {
             type: Schema.Types.ObjectId,
             ref: "User",
-            required: true,
             index: true,
         },
 

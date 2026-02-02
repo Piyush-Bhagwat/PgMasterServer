@@ -1,4 +1,5 @@
 import { Schema, model, Types } from "mongoose";
+import bcrypt from "bcrypt";
 import { ApiError } from "../utils/apiError.util.js";
 
 export enum UserRole {
@@ -19,6 +20,7 @@ export interface UserDocument {
     createdAt: Date;
     updatedAt: Date;
     deletedAt?: Date | null;
+    comparePassword(candidatePassword: string): Promise<boolean>;
 }
 
 const userSchema = new Schema<UserDocument>(
@@ -51,7 +53,7 @@ const userSchema = new Schema<UserDocument>(
         role: {
             type: String,
             enum: Object.values(UserRole),
-            required: true,
+            // required: true,
         },
 
         phone: {
@@ -86,6 +88,19 @@ userSchema.index(
         partialFilterExpression: { deletedAt: null },
     },
 );
+
+userSchema.pre("save", async function () {
+    if (this.isModified("password")) {
+        const salt = await bcrypt.genSalt(10);
+        this.password = await bcrypt.hash(this.password, salt);
+    }
+});
+
+userSchema.methods.comparePassword = async function (
+    candidatePassword: string,
+): Promise<boolean> {
+    return await bcrypt.compare(candidatePassword, this.password);
+};
 
 // 🔒 Prevent hard delete
 userSchema.pre("deleteOne", { document: true, query: false }, function () {
