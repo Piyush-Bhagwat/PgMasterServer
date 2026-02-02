@@ -1,5 +1,5 @@
 import { Schema, model, Types } from "mongoose";
-import { ApiError } from "../utils/apiError.util";
+import { ApiError } from "../utils/apiError.util.js";
 
 export enum UserRole {
     OWNER = "OWNER",
@@ -12,7 +12,7 @@ export interface UserDocument {
     pgId: Types.ObjectId;
     name: string;
     email: string;
-    passwordHash: string;
+    password: string;
     role: UserRole;
     phone?: string;
     isActive: boolean;
@@ -43,7 +43,7 @@ const userSchema = new Schema<UserDocument>(
             trim: true,
         },
 
-        passwordHash: {
+        password: {
             type: String,
             required: true,
         },

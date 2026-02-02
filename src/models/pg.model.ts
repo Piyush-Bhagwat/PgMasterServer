@@ -1,5 +1,5 @@
 import { Schema, model, Types } from "mongoose";
-import { ApiError } from "../utils/apiError.util";
+import { ApiError } from "../utils/apiError.util.js";
 
 export interface PGDocument {
     _id: Types.ObjectId;
