@@ -9,6 +9,7 @@ import { PGConfigModel } from "../models/pgConfig.model.js";
 import jwt, { SignOptions } from "jsonwebtoken";
 import { config } from "dotenv";
 import { UserResponse } from "../responses/user.response.js";
+import { IjwtPayload } from "../types/types.js";
 config();
 
 export const signupController = asyncHandler(
@@ -109,7 +110,7 @@ export const loginController = asyncHandler(
             throw new ApiError(403, "Wrong Creds");
         }
         // Object.del
-        const payload = {
+        const payload: IjwtPayload = {
             id: user._id.toString(),
             pgId: user.pgId.toString(),
             role: user.role,
