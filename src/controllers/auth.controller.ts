@@ -6,6 +6,9 @@ import { generatePgCode } from "../utils/generators.util.js";
 import { PGModel } from "../models/pg.model.js";
 import mongoose from "mongoose";
 import { PGConfigModel } from "../models/pgConfig.model.js";
+import jwt, { SignOptions } from "jsonwebtoken";
+import { config } from "dotenv";
+config();
 
 export const signupController = asyncHandler(
     async (req: Request, res: Response) => {
@@ -75,7 +78,7 @@ export const signupController = asyncHandler(
                     201,
                     {
                         user: newUser,
-                        PG,
+                        pg: PG,
                     },
                     "User Signed up",
                 ),
@@ -89,5 +92,47 @@ export const signupController = asyncHandler(
         } finally {
             await session.endSession();
         }
+    },
+);
+
+export const loginController = asyncHandler(
+    async (req: Request, res: Response) => {
+        const { email, password } = req.body;
+
+        const user = await UserModel.findOne({ email }).select("+password");
+        if (!user) {
+            throw new ApiError(404, "User Account not found");
+        }
+        const passwordIsCorrect = await user.comparePassword(password);
+        if (!passwordIsCorrect) {
+            throw new ApiError(403, "Wrong Creds");
+        }
+        // Object.del
+        const payload = {
+            id: user._id.toString(),
+            pgId: user.pgId.toString(),
+            role: user.role,
+        };
+
+        const expiresIn = process.env
+            .JWT_EXPIRES_IN as SignOptions["expiresIn"];
+
+        const token = jwt.sign(payload, process.env.JWT_SECRET, {
+            expiresIn,
+            algorithm: "HS256",
+            issuer: "pg_master",
+            audience: "pg_master_client",
+        });
+
+        console.log(`-> user: ${user.name} logged in`);
+        await user.populate("pgId", "code name");
+        const userObj = user.toObject();
+        delete userObj.password;
+
+        return res
+            .status(200)
+            .json(
+                new ApiResponse(200, { token, user: userObj }, "User Loged In"),
+            );
     },
 );
