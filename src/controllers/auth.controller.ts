@@ -8,6 +8,7 @@ import mongoose from "mongoose";
 import { PGConfigModel } from "../models/pgConfig.model.js";
 import jwt, { SignOptions } from "jsonwebtoken";
 import { config } from "dotenv";
+import { UserResponse } from "../responses/user.response.js";
 config();
 
 export const signupController = asyncHandler(
@@ -125,9 +126,7 @@ export const loginController = asyncHandler(
         });
 
         console.log(`-> user: ${user.name} logged in`);
-        await user.populate("pgId", "code name");
-        const userObj = user.toObject();
-        delete userObj.password;
+        const userObj = await UserResponse.autoPopulate(user);
 
         return res
             .status(200)
