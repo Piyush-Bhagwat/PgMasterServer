@@ -41,6 +41,6 @@ export const authMiddleware = async (
         next();
     } catch (er) {
         console.log(`Error in auth middleware`);
-        next(er);
+        next(new ApiError(401, er.message ?? "Error in auth middleware"));
     }
 };

@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { ApiError } from "../utils/apiError.util.ts";
+import { ApiError } from "../utils/apiError.util.js";
 
 export function errorHandler(
     err: Error,

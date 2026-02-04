@@ -5,7 +5,7 @@ export interface BedDocument {
     _id: Types.ObjectId;
     roomId: Types.ObjectId;
     bedNumber: string;
-    isActive: boolean;
+    isActive?: boolean;
     createdAt: Date;
     updatedAt: Date;
     deletedAt?: Date | null;
