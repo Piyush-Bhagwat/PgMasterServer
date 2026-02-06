@@ -18,6 +18,17 @@ export const StayController = {
         if (!user) {
             throw new ApiError(404, "User not found");
         }
+
+        const activeTenantStay = await StayModel.findOne({
+            userId: user._id,
+            status: "ACTIVE",
+        });
+
+        if (activeTenantStay) {
+            //one user -> one bed
+            throw new ApiError(409, "Tenant is already assigned to a bed");
+        }
+
         const roomTypeName = sluggify(String(roomType)).toUpperCase();
 
         const selectedRoomType = await RoomTypeModel.findOne({
