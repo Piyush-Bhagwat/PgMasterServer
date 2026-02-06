@@ -8,80 +8,64 @@ import { RoomTypeModel } from "../models/roomType.model.js";
 import { sluggify } from "../utils/generators.util.js";
 import { RoomModel } from "../models/room.model.js";
 import { StayResponse } from "../responses/stay.response.js";
+import { StayService } from "../services/stay.service.js";
 
 export const StayController = {
     create: asyncHandler(async (req: Request, res: Response) => {
-        let { userId, roomType, joinDate, monthlyRent, securityDeposit } =
-            req.body;
-
-        const user = await UserModel.findById(userId);
-        if (!user) {
-            throw new ApiError(404, "User not found");
-        }
-
-        const activeTenantStay = await StayModel.findOne({
-            userId: user._id,
-            status: "ACTIVE",
-        });
-
-        if (activeTenantStay) {
-            //one user -> one bed
-            throw new ApiError(409, "Tenant is already assigned to a bed");
-        }
-
-        const roomTypeName = sluggify(String(roomType)).toUpperCase();
-
-        const selectedRoomType = await RoomTypeModel.findOne({
-            name: roomTypeName,
-            pgId: req.user.pgId,
-        }).lean();
-
-        if (!selectedRoomType) {
-            throw new ApiError(404, "Room type not found");
-        }
-
-        const occupiedBedIds = await StayModel.find({
-            status: "ACTIVE",
-        }).distinct("bedId");
-
-        const availableBed: any = await BedModel.findOne({
-            _id: { $nin: occupiedBedIds },
-        })
-            .populate({
-                path: "roomId",
-                select: "roomNumber floor",
-                match: { roomTypeId: selectedRoomType._id },
-            })
-            .lean();
-
-        if (!availableBed || !availableBed.roomId) {
-            throw new ApiError(
-                409,
-                "No available bed found for this room type",
-            );
-        }
-
-        console.log(
-            `room: ${availableBed.roomId.roomNumber} on ${availableBed.roomId.floor} floor | bed: ${availableBed.bedNumber}`,
-        );
-
-        const stay = await StayModel.create({
+        let {
             userId,
-            bedId: availableBed._id,
+            roomType,
             joinDate,
-            status: "ACTIVE",
-            monthlyRent: monthlyRent ?? selectedRoomType.baseRent,
+            monthlyRent,
             securityDeposit,
+            bedId,
+        } = req.body;
+
+        if (!roomType && !bedId) {
+            throw new ApiError(400, "Either roomType or BedId is required");
+        }
+
+        if (bedId && !monthlyRent) {
+            throw new ApiError(400, "Monthly rent is required");
+        }
+
+        let { selectedRoomType, user, bed } = await StayService.validate({
+            userId,
+            pgId: req.user.pgId,
+            roomType,
+            bedId,
         });
 
-        return res
-            .status(201)
-            .json(
-                new ApiResponse(
-                    201,
-                    { stay: await StayResponse.autoPopulate(stay) },
-                    "Stay created",
-                ),
+        if (roomType && selectedRoomType) {
+            bed = await StayService.findAvaliableBed(selectedRoomType);
+        }
+        bedId = bed._id;
+        try {
+            const stay = await StayModel.create({
+                userId,
+                pgId: req.user.pgId,
+                bedId,
+                joinDate,
+                status: "ACTIVE",
+                monthlyRent: monthlyRent ?? selectedRoomType.baseRent,
+                securityDeposit,
+            });
+            const stayRes = await StayResponse.autoPopulate(stay);
+            console.log(
+                `stay created for room: ${stayRes.room?.number} on ${stayRes.room?.floor} floor | bed: ${stayRes.bed.number} for user ${user.name}`,
             );
+
+            return res
+                .status(201)
+                .json(new ApiResponse(201, { stay: stayRes }, "Stay created"));
+        } catch (err: any) {
+            if (err.code === 11000) {
+                throw new ApiError(
+                    409,
+                    "Bed was just occupied, try another bed",
+                );
+            }
+            throw err;
+        }
     }),
 };

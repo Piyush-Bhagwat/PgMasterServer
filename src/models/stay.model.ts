@@ -8,6 +8,7 @@ export enum StayStatus {
 
 export interface StayDocument {
     _id: Types.ObjectId;
+    pgId: Types.ObjectId;
     userId: Types.ObjectId;
     bedId: Types.ObjectId;
     joinDate: Date;
@@ -29,7 +30,12 @@ const staySchema = new Schema<StayDocument>(
             required: true,
             index: true,
         },
-
+        pgId: {
+            type: Schema.Types.ObjectId,
+            ref: "PG",
+            required: true,
+            index: true,
+        },
         bedId: {
             type: Schema.Types.ObjectId,
             ref: "Bed",
